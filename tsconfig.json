@@ -15,6 +15,9 @@
 		}
 	],
 	"compilerOptions": {
-		"types": ["@nuxt/types", "@nuxtjs/axios"]
+		"types": ["@nuxt/types"],
+		"paths": {
+			"@tests/*": ["./tests/*"]
+		}
 	}
 }

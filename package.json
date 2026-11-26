@@ -11,13 +11,13 @@
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix",
 		"format": "prettier --check .",
-		"format:fix": "prettier --write ."
+		"format:fix": "prettier --write .",
+		"test": "vitest"
 	},
 	"dependencies": {
 		"@nuxt/eslint": "^1.9.0",
 		"@nuxt/image": "^1.11.0",
 		"@nuxt/ui": "^4.0.1",
-		"@nuxtjs/axios": "^5.13.6",
 		"@nuxtjs/color-mode": "^3.5.2",
 		"@pinia/nuxt": "^0.11.2",
 		"animejs": "^3.2.2",
@@ -29,10 +29,16 @@
 	"devDependencies": {
 		"@hypernym/nuxt-anime": "^2.1.1",
 		"@iconify-json/lucide": "^1.2.69",
+		"@nuxt/test-utils": "^3.20.1",
+		"@types/node": "^24.10.1",
+		"@vue/test-utils": "^2.4.6",
 		"eslint": "^9.37.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-prettier": "^5.5.4",
 		"eslint-plugin-vue": "^10.5.0",
-		"prettier": "^3.6.2"
+		"happy-dom": "^20.0.10",
+		"jsdom": "^27.2.0",
+		"prettier": "^3.6.2",
+		"vitest": "^3.2.4"
 	}
 }
