@@ -15,9 +15,6 @@
 		}
 	],
 	"compilerOptions": {
-		"types": ["@nuxt/types"],
-		"paths": {
-			"@tests/*": ["./tests/*"]
-		}
+		"types": ["@nuxt/types"]
 	}
 }

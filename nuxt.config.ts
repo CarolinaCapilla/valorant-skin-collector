@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 export default defineNuxtConfig({
 	modules: [
 		'@nuxt/ui',
@@ -58,6 +60,9 @@ export default defineNuxtConfig({
 			// Site URL for OG images
 			siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 		}
+	},
+	alias: {
+		'@tests': fileURLToPath(new URL('./test', import.meta.url))
 	},
 	compatibilityDate: '2025-10-10',
 	nitro: {
