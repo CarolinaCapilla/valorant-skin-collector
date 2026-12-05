@@ -67,6 +67,12 @@ export default defineNuxtConfig({
 	},
 	compatibilityDate: '2025-10-10',
 	nitro: {
+		// Bundle Pinia into the server build. Left external, Node loads pinia.prod.cjs, which calls
+		// require('vue'), and Nuxt ships Vue to the server as ES modules only. Vercel's runtime refuses
+		// require() of an ES module, so every server-rendered page failed with ERR_REQUIRE_ESM.
+		externals: {
+			inline: ['pinia']
+		},
 		routeRules: {
 			// HTML pages - always revalidate for fresh content
 			'/': { headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' } },
