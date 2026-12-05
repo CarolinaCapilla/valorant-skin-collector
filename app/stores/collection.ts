@@ -26,22 +26,17 @@ export const useCollectionStore = defineStore('collection', {
 	},
 
 	actions: {
-		_getBackendUrl(): string {
-			const runtime = useRuntimeConfig()
-			return runtime.public?.apiBaseUrl ?? 'http://localhost:8000'
-		},
-
 		async fetchCollection(): Promise<void> {
 			try {
-				const BACKEND_BASE_URL = this._getBackendUrl()
 				const catalogStore = useCatalogStore()
 
+				// Only owned rows: wishlisted skins live in the same table.
 				const res = await $fetch<{
 					data?: Array<{
 						skin_uuid: string
-						metadata?: { favorite_chroma_uuid?: string } | null
+						favorite_chroma_uuid?: string | null
 					}>
-				}>(`${BACKEND_BASE_URL}/api/v1/user/collection`)
+				}>('/api/v1/user/collection?owned=1')
 
 				const userSkins = res?.data || []
 
@@ -63,8 +58,8 @@ export const useCollectionStore = defineStore('collection', {
 				// Extract favorite chromas
 				this.favoriteChromas = {}
 				userSkins.forEach((us) => {
-					if (us.metadata?.favorite_chroma_uuid) {
-						this.favoriteChromas[us.skin_uuid] = us.metadata.favorite_chroma_uuid
+					if (us.favorite_chroma_uuid) {
+						this.favoriteChromas[us.skin_uuid] = us.favorite_chroma_uuid
 					}
 				})
 			} catch (error) {
@@ -80,7 +75,6 @@ export const useCollectionStore = defineStore('collection', {
 		},
 		async addSkin(skinUuid: string, favoriteChromaUuid?: string): Promise<void> {
 			try {
-				const BACKEND_BASE_URL = this._getBackendUrl()
 				const catalogStore = useCatalogStore()
 
 				const body: {
@@ -96,7 +90,7 @@ export const useCollectionStore = defineStore('collection', {
 					body.favorite_chroma_uuid = favoriteChromaUuid
 				}
 
-				await $fetch(`${BACKEND_BASE_URL}/api/v1/user/collection`, {
+				await $fetch('/api/v1/user/collection', {
 					method: 'POST',
 					body
 				})
@@ -125,11 +119,7 @@ export const useCollectionStore = defineStore('collection', {
 		},
 		async removeSkin(skinUuid: string): Promise<void> {
 			try {
-				const BACKEND_BASE_URL = this._getBackendUrl()
-
-				const url = `${BACKEND_BASE_URL}/api/v1/user/collection/skin`
-
-				await $fetch(url, {
+				await $fetch('/api/v1/user/collection/skin', {
 					method: 'DELETE',
 					query: {
 						skin_uuid: skinUuid
@@ -147,9 +137,7 @@ export const useCollectionStore = defineStore('collection', {
 		},
 		async updateFavoriteChroma(skinUuid: string, favoriteChromaUuid: string): Promise<void> {
 			try {
-				const BACKEND_BASE_URL = this._getBackendUrl()
-
-				await $fetch(`${BACKEND_BASE_URL}/api/v1/user/collection/favorite-chroma`, {
+				await $fetch('/api/v1/user/collection/favorite-chroma', {
 					method: 'PATCH',
 					body: {
 						skin_uuid: skinUuid,

@@ -136,9 +136,6 @@ export const useCatalogStore = defineStore('catalog', {
 		},
 		async fetchSkinsFromApi(onFirstBatchLoaded?: () => void): Promise<void> {
 			try {
-				const runtime = useRuntimeConfig()
-				const BACKEND_BASE_URL = runtime.public?.apiBaseUrl ?? 'http://localhost:8000'
-
 				// Fetch and display in batches for better UX
 				const BATCH_SIZE = 300
 				let allTransformed: Skin[] = []
@@ -148,7 +145,7 @@ export const useCatalogStore = defineStore('catalog', {
 				let isFirstBatch = true
 
 				while (hasMore) {
-					const url = `${BACKEND_BASE_URL}/api/v1/skins?perPage=${BATCH_SIZE}&page=${page}`
+					const url = `/api/v1/skins?perPage=${BATCH_SIZE}&page=${page}`
 					const res = await $fetch<{
 						data?: BackendSkin[]
 						meta?: { total: number; page: number; perPage: number; totalPages: number }

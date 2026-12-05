@@ -1,10 +1,11 @@
 <template>
-	<div>
+	<div :aria-busy="loading">
 		<div class="px-6 md:px-9 py-6">
 			<h1 class="text-2xl font-bold text-white">My Wishlist</h1>
-			<p class="mt-1 text-sm text-neutral-400">{{ wishlistCount }} skins in wishlist</p>
+			<USkeleton v-if="loading" class="mt-2 h-4 w-32" />
+			<p v-else class="mt-1 text-sm text-neutral-400">{{ wishlistCount }} skins in wishlist</p>
 
-			<div v-if="wishlistCount === 0" class="mt-4">
+			<div v-if="!loading && wishlistCount === 0" class="mt-4">
 				<div class="rounded-md border border-neutral-700 bg-neutral-900/50 p-4 text-neutral-300">
 					You haven't added any skins to your wishlist yet.
 					<NuxtLink to="/skins" class="ml-1 text-primary hover:underline"> Browse skins </NuxtLink>
@@ -29,7 +30,7 @@
 							class="h-6 w-6 object-contain"
 						/>
 						<h3 class="font-medium text-neutral-200">{{ weapon.displayName }}</h3>
-						<span class="ml-auto text-xs text-neutral-500">
+						<span v-if="!loading" class="ml-auto text-xs text-neutral-500">
 							{{ wishlistForWeapon(weapon.uuid).length }} in wishlist
 						</span>
 					</div>
@@ -63,6 +64,7 @@
 									</div>
 								</UCarousel>
 							</template>
+							<USkeleton v-else-if="loading" class="h-36 w-3/4" />
 							<template v-else>
 								<span class="text-sm text-neutral-400">No wishlist skins for this weapon</span>
 							</template>
@@ -90,7 +92,7 @@
 								class="pointer-events-none absolute bottom-1 left-2 right-2 flex items-center justify-between text-[11px] text-neutral-300/80"
 							>
 								<span>Swipe for next</span>
-								<span>{{ wishlistForWeapon(weapon.uuid).length }} skins</span>
+								<span v-if="!loading">{{ wishlistForWeapon(weapon.uuid).length }} skins</span>
 							</div>
 						</div>
 
@@ -134,11 +136,18 @@ const wishlistStore = useWishlistStore()
 await callOnce('wishlist:content-tiers', () => catalogStore.fetchContentTiers())
 await callOnce('wishlist:skin-collections', () => catalogStore.fetchSkinCollections())
 
+// True until the user's skins have loaded, so the page never shows an empty wishlist by mistake.
+const loading = ref(true)
+
 // Fetch user-specific data on client-side only to avoid hydration mismatch
 onMounted(async () => {
-	await catalogStore.fetchWeapons()
-	await catalogStore.fetchSkins()
-	await wishlistStore.fetchWishlist()
+	try {
+		await catalogStore.fetchWeapons()
+		await catalogStore.fetchSkins()
+		await wishlistStore.fetchWishlist()
+	} finally {
+		loading.value = false
+	}
 })
 
 const wishlistCount = computed(() => wishlistStore.wishlist.length)

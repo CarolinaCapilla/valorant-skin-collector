@@ -1,8 +1,9 @@
 <template>
-	<div>
+	<div :aria-busy="loading">
 		<div class="px-6 md:px-9 py-6">
 			<h1 class="text-2xl font-bold text-white">My Collection Builder</h1>
-			<p class="mt-1 text-sm text-neutral-400">{{ ownedCount }} skins owned</p>
+			<USkeleton v-if="loading" class="mt-2 h-4 w-32" />
+			<p v-else class="mt-1 text-sm text-neutral-400">{{ ownedCount }} skins owned</p>
 
 			<!-- Dev-only controls to seed/clear demo data -->
 			<div v-if="isDev" class="mt-3 flex gap-2">
@@ -12,7 +13,7 @@
 				<UButton size="xs" color="neutral" variant="ghost" @click="clearDemoOwned"> Clear </UButton>
 			</div>
 
-			<div v-if="ownedCount === 0" class="mt-4">
+			<div v-if="!loading && ownedCount === 0" class="mt-4">
 				<div class="rounded-md border border-neutral-700 bg-neutral-900/50 p-4 text-neutral-300">
 					You haven't added any skins yet.
 					<NuxtLink to="/skins" class="ml-1 text-primary hover:underline"> Browse skins </NuxtLink>
@@ -37,7 +38,7 @@
 							class="h-6 w-6 object-contain"
 						/>
 						<h3 class="font-medium text-neutral-200">{{ weapon.displayName }}</h3>
-						<span class="ml-auto text-xs text-neutral-500">
+						<span v-if="!loading" class="ml-auto text-xs text-neutral-500">
 							{{ ownedForWeapon(weapon.uuid).length }} owned
 						</span>
 					</div>
@@ -71,6 +72,7 @@
 									</div>
 								</UCarousel>
 							</template>
+							<USkeleton v-else-if="loading" class="h-36 w-3/4" />
 							<template v-else>
 								<span class="text-sm text-neutral-400">No owned skins for this weapon</span>
 							</template>
@@ -98,7 +100,7 @@
 								class="pointer-events-none absolute bottom-1 left-2 right-2 flex items-center justify-between text-[11px] text-neutral-300/80"
 							>
 								<span>Swipe for next</span>
-								<span>{{ ownedForWeapon(weapon.uuid).length }} skins</span>
+								<span v-if="!loading">{{ ownedForWeapon(weapon.uuid).length }} skins</span>
 							</div>
 						</div>
 
@@ -135,11 +137,18 @@ const isDev = import.meta.dev
 await callOnce('collection:content-tiers', () => catalogStore.fetchContentTiers())
 await callOnce('collection:skin-collections', () => catalogStore.fetchSkinCollections())
 
+// True until the user's skins have loaded, so the page never shows an empty collection by mistake.
+const loading = ref(true)
+
 // Fetch user-specific data on client-side only to avoid hydration mismatch
 onMounted(async () => {
-	await catalogStore.fetchWeapons()
-	await catalogStore.fetchSkins()
-	await collectionStore.fetchCollection()
+	try {
+		await catalogStore.fetchWeapons()
+		await catalogStore.fetchSkins()
+		await collectionStore.fetchCollection()
+	} finally {
+		loading.value = false
+	}
 })
 
 const ownedCount = computed(() => collectionStore.owned.length)

@@ -1,17 +1,11 @@
 <template>
 	<div>
-		<AppHeader v-if="!authStore.loading" />
+		<AppHeader />
 
 		<UMain>
 			<slot />
 		</UMain>
 
-		<AppFooter v-if="!authStore.loading" />
+		<AppFooter />
 	</div>
 </template>
-
-<script setup lang="ts">
-import { useAuthStore } from '@/stores/auth'
-
-const authStore = useAuthStore()
-</script>

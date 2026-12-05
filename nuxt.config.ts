@@ -7,7 +7,8 @@ export default defineNuxtConfig({
 		'@nuxt/eslint',
 		'@hypernym/nuxt-anime',
 		'@nuxt/image',
-		'@nuxtjs/color-mode'
+		'@nuxtjs/color-mode',
+		'nuxt-auth-utils'
 	],
 	devtools: {
 		enabled: true
@@ -54,15 +55,15 @@ export default defineNuxtConfig({
 	},
 	runtimeConfig: {
 		public: {
-			// API base URL - override with env var in production
-			apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL || 'http://localhost:8000',
 			backendFetchSize: 500,
 			// Site URL for OG images
 			siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 		}
 	},
 	alias: {
-		'@tests': fileURLToPath(new URL('./test', import.meta.url))
+		'@tests': fileURLToPath(new URL('./test', import.meta.url)),
+		// Database driver for server/utils/db.ts. Tests point it at test/support/pglite-database.ts.
+		'#database-driver': fileURLToPath(new URL('./server/database/neon', import.meta.url))
 	},
 	compatibilityDate: '2025-10-10',
 	nitro: {

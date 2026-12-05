@@ -5,6 +5,5 @@ export const mockUser = {
 }
 
 export const mockAuthResponse = {
-	token: 'fake-jwt-token',
 	user: mockUser
 }

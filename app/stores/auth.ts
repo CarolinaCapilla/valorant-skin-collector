@@ -1,166 +1,57 @@
 import { defineStore } from 'pinia'
-import type { User, LoginCredentials, RegisterCredentials } from '@/types/auth'
+import type { LoginCredentials, RegisterCredentials } from '@/types/auth'
 
-export const useAuthStore = defineStore('auth', {
-	state: () => ({
-		user: null as User | null,
-		token: null as string | null,
-		isAuthenticated: false,
-		loading: true, // Start with loading true to prevent flash on initial load
-		error: null as string | null
-	}),
+// Thin layer over nuxt-auth-utils' sealed cookie session. The session is read during server
+// rendering, so there is no token, no localStorage and no initialisation step.
+export const useAuthStore = defineStore('auth', () => {
+	const session = useUserSession()
 
-	getters: {
-		currentUser(): User | null {
-			return this.user
-		},
-		isLoggedIn(): boolean {
-			return this.isAuthenticated && this.user !== null
-		}
-	},
+	const user = computed(() => session.user.value)
+	const isLoggedIn = computed(() => session.loggedIn.value)
+	const loading = ref(false)
+	const error = ref<string | null>(null)
 
-	actions: {
-		async initAuth(): Promise<void> {
-			try {
-				this.loading = true
-				const runtime = useRuntimeConfig()
-				const BACKEND_BASE_URL = runtime.public?.apiBaseUrl ?? 'http://localhost:8000'
+	function messageFrom(err: unknown, fallback: string): string {
+		const data = err && typeof err === 'object' && 'data' in err ? err.data : undefined
+		const message = data && typeof data === 'object' && 'message' in data ? data.message : undefined
+		return typeof message === 'string' && message ? message : fallback
+	}
 
-				// Check if token exists in localStorage
-				const token = localStorage.getItem('auth_token')
-
-				if (token) {
-					this.token = token
-
-					// Verify token by fetching current user
-					const response = await $fetch<{ user: User }>(`${BACKEND_BASE_URL}/api/v1/me`)
-
-					if (response.user) {
-						this.user = response.user
-						this.isAuthenticated = true
-					}
-				}
-			} catch (error) {
-				// Token is invalid or expired
-				this.user = null
-				this.token = null
-				this.isAuthenticated = false
-				localStorage.removeItem('auth_token')
-				console.log('User not authenticated:', error)
-			} finally {
-				this.loading = false
-			}
-		},
-		async login(credentials: LoginCredentials): Promise<void> {
-			try {
-				this.loading = true
-				this.error = null
-				const runtime = useRuntimeConfig()
-				const BACKEND_BASE_URL = runtime.public?.apiBaseUrl ?? 'http://localhost:8000'
-
-				// Login and get token
-				const response = await $fetch<{ user: User; token: string }>(
-					`${BACKEND_BASE_URL}/api/v1/login`,
-					{
-						method: 'POST',
-						body: credentials
-					}
-				)
-
-				if (response.user && response.token) {
-					this.user = response.user
-					this.token = response.token
-					this.isAuthenticated = true
-
-					// Store token in localStorage
-					localStorage.setItem('auth_token', response.token)
-				}
-			} catch (error) {
-				const errorMessage =
-					error && typeof error === 'object' && 'data' in error && error.data
-						? (error.data as { message?: string }).message
-						: undefined
-				this.error = errorMessage || 'Login failed'
-				throw error
-			} finally {
-				this.loading = false
-			}
-		},
-		async register(credentials: RegisterCredentials): Promise<void> {
-			try {
-				this.loading = true
-				this.error = null
-				const runtime = useRuntimeConfig()
-				const BACKEND_BASE_URL = runtime.public?.apiBaseUrl ?? 'http://localhost:8000'
-
-				// Register and get token
-				const response = await $fetch<{ user: User; token: string }>(
-					`${BACKEND_BASE_URL}/api/v1/register`,
-					{
-						method: 'POST',
-						body: credentials
-					}
-				)
-
-				if (response.user && response.token) {
-					this.user = response.user
-					this.token = response.token
-					this.isAuthenticated = true
-
-					// Store token in localStorage
-					localStorage.setItem('auth_token', response.token)
-				}
-			} catch (error) {
-				const errorMessage =
-					error && typeof error === 'object' && 'data' in error && error.data
-						? (error.data as { message?: string }).message
-						: undefined
-				this.error = errorMessage || 'Registration failed'
-				throw error
-			} finally {
-				this.loading = false
-			}
-		},
-		async logout(): Promise<void> {
-			try {
-				this.loading = true
-				const runtime = useRuntimeConfig()
-				const BACKEND_BASE_URL = runtime.public?.apiBaseUrl ?? 'http://localhost:8000'
-
-				if (this.token) {
-					await $fetch(`${BACKEND_BASE_URL}/api/v1/logout`, {
-						method: 'POST',
-						headers: {
-							Authorization: `Bearer ${this.token}`
-						}
-					})
-				}
-			} catch (error) {
-				console.error('Logout error:', error)
-			} finally {
-				// Cannot use $reset() here because we need to ensure loading is false when logging out completes
-				this.user = null
-				this.token = null
-				this.isAuthenticated = false
-				this.loading = false
-				this.error = null
-				localStorage.removeItem('auth_token')
-			}
-		},
-		redirectToOAuthProvider(provider: 'github' | 'google'): void {
-			const runtime = useRuntimeConfig()
-			const BACKEND_BASE_URL = runtime.public?.apiBaseUrl ?? 'http://localhost:8000'
-
-			const redirectUrl = `${BACKEND_BASE_URL}/auth/${provider}/redirect`
-			// Redirect to Laravel backend OAuth route
-			window.location.href = redirectUrl
-		},
-		setUser(user: User): void {
-			this.user = user
-			this.isAuthenticated = true
-		},
-		clearError(): void {
-			this.error = null
+	async function submit(path: string, body: object, fallback: string): Promise<void> {
+		loading.value = true
+		error.value = null
+		try {
+			await $fetch(path, { method: 'POST', body })
+			await session.fetch()
+		} catch (err) {
+			error.value = messageFrom(err, fallback)
+			throw err
+		} finally {
+			loading.value = false
 		}
 	}
+
+	function login(credentials: LoginCredentials): Promise<void> {
+		return submit('/api/v1/login', credentials, 'Login failed')
+	}
+
+	function register(credentials: RegisterCredentials): Promise<void> {
+		return submit('/api/v1/register', credentials, 'Registration failed')
+	}
+
+	async function logout(): Promise<void> {
+		loading.value = true
+		try {
+			await session.clear()
+			error.value = null
+		} finally {
+			loading.value = false
+		}
+	}
+
+	function redirectToOAuthProvider(provider: 'github' | 'google'): void {
+		window.location.href = `/auth/${provider}`
+	}
+
+	return { user, isLoggedIn, loading, error, login, register, logout, redirectToOAuthProvider }
 })

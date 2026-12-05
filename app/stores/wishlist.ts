@@ -26,10 +26,6 @@ export const useWishlistStore = defineStore('wishlist', {
 	},
 
 	actions: {
-		_getBackendUrl(): string {
-			const runtime = useRuntimeConfig()
-			return runtime.public?.apiBaseUrl ?? 'http://localhost:8000'
-		},
 		addToWishlist(skin: Skin) {
 			if (!this.wishlist.find((s) => s.id === skin.id)) this.wishlist.push(skin)
 		},
@@ -38,15 +34,14 @@ export const useWishlistStore = defineStore('wishlist', {
 		},
 		async fetchWishlist(): Promise<void> {
 			try {
-				const BACKEND_BASE_URL = this._getBackendUrl()
 				const catalogStore = useCatalogStore()
 
 				const res = await $fetch<{
 					data?: Array<{
 						skin_uuid: string
-						metadata?: { favorite_chroma_uuid?: string } | null
+						favorite_chroma_uuid?: string | null
 					}>
-				}>(`${BACKEND_BASE_URL}/api/v1/user/collection?wishlist=1`)
+				}>('/api/v1/user/collection?wishlist=1')
 
 				const wishlistSkins = res?.data || []
 
@@ -68,8 +63,8 @@ export const useWishlistStore = defineStore('wishlist', {
 				// Extract favorite chromas
 				this.favoriteChromas = {}
 				wishlistSkins.forEach((ws) => {
-					if (ws.metadata?.favorite_chroma_uuid) {
-						this.favoriteChromas[ws.skin_uuid] = ws.metadata.favorite_chroma_uuid
+					if (ws.favorite_chroma_uuid) {
+						this.favoriteChromas[ws.skin_uuid] = ws.favorite_chroma_uuid
 					}
 				})
 			} catch (error) {
@@ -83,10 +78,9 @@ export const useWishlistStore = defineStore('wishlist', {
 		 */
 		async addSkin(skinUuid: string, favoriteChromaUuid?: string): Promise<void> {
 			try {
-				const BACKEND_BASE_URL = this._getBackendUrl()
 				const catalogStore = useCatalogStore()
 
-				await $fetch(`${BACKEND_BASE_URL}/api/v1/user/wishlist`, {
+				await $fetch('/api/v1/user/wishlist', {
 					method: 'POST',
 					body: {
 						skin_uuid: skinUuid,
@@ -115,11 +109,7 @@ export const useWishlistStore = defineStore('wishlist', {
 		 */
 		async removeSkin(skinUuid: string): Promise<void> {
 			try {
-				const BACKEND_BASE_URL = this._getBackendUrl()
-
-				const url = `${BACKEND_BASE_URL}/api/v1/user/wishlist/skin`
-
-				await $fetch(url, {
+				await $fetch('/api/v1/user/wishlist/skin', {
 					method: 'DELETE',
 					query: {
 						skin_uuid: skinUuid
